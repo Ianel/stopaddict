@@ -10,6 +10,8 @@ import { Icon } from '@/components/Icon';
 import { Button, Txt } from '@/components/ui';
 import { useAllStreaks, useNow, useReasons, useSettings } from '@/hooks';
 import { t } from '@/i18n';
+import { notify } from '@/lib/confirm';
+import { contactUrl, isContactType } from '@/lib/contact';
 import { formatDuration } from '@/lib/format';
 import { C, alpha, radius } from '@/theme';
 
@@ -42,9 +44,12 @@ export default function SosScreen() {
 
   const mmss = `${Math.floor(remaining / 60_000)}:${String(Math.floor((remaining % 60_000) / 1000)).padStart(2, '0')}`;
 
+  const contactType = isContactType(settings.contactType) ? settings.contactType : 'phone';
+  const contactLink = contactUrl(contactType, settings.contactValue);
+  const contactLabel = settings.contactName || settings.contactValue;
   const call = () => {
-    if (settings.contactPhone) Linking.openURL(`tel:${settings.contactPhone.replace(/[^\d+]/g, '')}`);
-    else router.push('/settings');
+    if (!contactLink) return router.push('/settings');
+    Linking.openURL(contactLink).catch(() => notify(t('sos.callFailed')));
   };
 
   return (
@@ -105,9 +110,17 @@ export default function SosScreen() {
 
           <Button
             variant="sos"
-            icon="phone"
+            icon={contactType === 'phone' || !contactLink ? 'phone' : 'message'}
             onPress={call}
-            title={settings.contactPhone ? t('sos.call', { name: settings.contactName || settings.contactPhone }) : t('sos.callSetup')}
+            title={
+              !contactLink
+                ? t('sos.callSetup')
+                : contactType === 'whatsapp'
+                  ? t('sos.callWhatsapp', { name: contactLabel })
+                  : contactType === 'messenger'
+                    ? t('sos.callMessenger', { name: contactLabel })
+                    : t('sos.call', { name: contactLabel })
+            }
           />
           <Pressable
             accessibilityRole="link"

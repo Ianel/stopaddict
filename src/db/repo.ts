@@ -240,7 +240,10 @@ export async function deleteReason(db: SQLiteDatabase, id: number) {
 export type Settings = {
   displayName: string;
   contactName: string;
-  contactPhone: string;
+  /** 'phone' | 'whatsapp' | 'messenger' (voir lib/contact). */
+  contactType: string;
+  /** Numéro, lien ou nom d'utilisateur, selon `contactType`. */
+  contactValue: string;
   currency: string;
 };
 
@@ -249,6 +252,12 @@ export async function getSettings(db: SQLiteDatabase, defaults: Settings): Promi
   const out = { ...defaults };
   for (const r of rows) {
     if (r.key in out) (out as Record<string, string>)[r.key] = r.value;
+  }
+  // Anciennes versions : le contact était uniquement un numéro de téléphone.
+  const legacyPhone = rows.find((r) => r.key === 'contactPhone')?.value;
+  if (legacyPhone && !rows.some((r) => r.key === 'contactValue')) {
+    out.contactType = 'phone';
+    out.contactValue = legacyPhone;
   }
   return out;
 }

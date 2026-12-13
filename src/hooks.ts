@@ -17,7 +17,8 @@ export function useNow(intervalMs = 1000): number {
 export const DEFAULT_SETTINGS: Settings = {
   displayName: '',
   contactName: '',
-  contactPhone: '',
+  contactType: 'phone',
+  contactValue: '',
   currency: defaultCurrency(),
 };
 
