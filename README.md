@@ -52,11 +52,11 @@ npx expo start --web    # aperçu dans le navigateur
 
 Après un changement de dépendances ou de polices, relancer avec le cache vidé : `npx expo start -c`.
 
-Pour une version installable (icône et splash natifs), utiliser [EAS Build](https://docs.expo.dev/build/introduction/) :
+Pour une version installable (icône et splash natifs, sans Expo Go), utiliser [EAS Build](https://docs.expo.dev/build/introduction/). Les profils sont définis dans `eas.json` :
 
 ```bash
-npx eas-cli@latest build:configure                 # une fois : crée eas.json
-npx eas-cli@latest build --platform android --profile preview
+npx eas-cli@latest build --platform android --profile preview      # APK à installer directement
+npx eas-cli@latest build --platform android --profile production   # AAB pour le Play Store
 ```
 
 ## Vérifier
