@@ -104,7 +104,7 @@ export default function AddictionForm() {
               selected={kind === k}
               color={color}
               onPress={() => chooseKind(k)}
-              icon={<Icon name={k} size={16} color={kind === k ? color : C.muted} />}
+              icon={<Icon name={k} size={16} color={kind === k ? C.white : C.muted} />}
             />
           ))}
         </View>
