@@ -6,14 +6,19 @@ import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk/700Bold';
 import { useFonts } from 'expo-font';
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { AnimatedSplash } from '@/components/AnimatedSplash';
 import { DATABASE_NAME, migrate } from '@/db/schema';
 import { t } from '@/i18n';
 import { C, F } from '@/theme';
+
+// Le splash natif (fond crème uni) reste affiché jusqu'à ce que le splash animé prenne le relais.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 const NAV_THEME = {
   ...DefaultTheme,
@@ -38,34 +43,44 @@ export default function RootLayout() {
   });
 
   // En cas d'échec de chargement des polices, on continue avec la police système.
-  if (!fontsLoaded && !fontError) return <Loading />;
+  const fontsReady = fontsLoaded || !!fontError;
+  const [splashDone, setSplashDone] = useState(false);
 
   return (
     <SafeAreaProvider>
-      <ThemeProvider value={NAV_THEME}>
-        <StatusBar style="dark" />
-        <Suspense fallback={<Loading />}>
-          <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrate} useSuspense>
-            <Stack
-              screenOptions={{
-                headerTintColor: C.primary,
-                headerStyle: { backgroundColor: C.bg },
-                headerTitleStyle: { color: C.text, fontFamily: F.display },
-                headerShadowVisible: false,
-                contentStyle: { backgroundColor: C.bg },
-                headerBackTitle: t('common.back'),
-              }}>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="addiction/form" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="addiction/[id]" options={{ title: '' }} />
-              <Stack.Screen name="relapse" options={{ presentation: 'modal', title: '' }} />
-              <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
-              <Stack.Screen name="reasons" options={{ title: t('reasons.title') }} />
-              <Stack.Screen name="help" options={{ title: t('help.title') }} />
-            </Stack>
-          </SQLiteProvider>
-        </Suspense>
-      </ThemeProvider>
+      <View style={{ flex: 1, backgroundColor: C.bg }}>
+        {fontsReady && <App />}
+        {!splashDone && <AnimatedSplash ready={fontsReady} onDone={() => setSplashDone(true)} />}
+      </View>
     </SafeAreaProvider>
+  );
+}
+
+function App() {
+  return (
+    <ThemeProvider value={NAV_THEME}>
+      <StatusBar style="dark" />
+      <Suspense fallback={<Loading />}>
+        <SQLiteProvider databaseName={DATABASE_NAME} onInit={migrate} useSuspense>
+          <Stack
+            screenOptions={{
+              headerTintColor: C.primary,
+              headerStyle: { backgroundColor: C.bg },
+              headerTitleStyle: { color: C.text, fontFamily: F.display },
+              headerShadowVisible: false,
+              contentStyle: { backgroundColor: C.bg },
+              headerBackTitle: t('common.back'),
+            }}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="addiction/form" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="addiction/[id]" options={{ title: '' }} />
+            <Stack.Screen name="relapse" options={{ presentation: 'modal', title: '' }} />
+            <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
+            <Stack.Screen name="reasons" options={{ title: t('reasons.title') }} />
+            <Stack.Screen name="help" options={{ title: t('help.title') }} />
+          </Stack>
+        </SQLiteProvider>
+      </Suspense>
+    </ThemeProvider>
   );
 }

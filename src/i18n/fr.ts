@@ -3,6 +3,7 @@
 // Pluriel : { one, other } ; variables : {nom}.
 
 const fr = {
+  splash: { tagline: 'Un jour après l’autre' },
   common: {
     save: 'Enregistrer',
     cancel: 'Annuler',
