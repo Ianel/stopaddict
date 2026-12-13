@@ -8,9 +8,12 @@
     "scheme": "stopaddict",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/images/icon.png"
+      "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "com.ianel.stopaddict",
+      "infoPlist": {}
     },
     "android": {
+      "package": "com.ianel.stopaddict",
       "adaptiveIcon": {
         "backgroundColor": "#F4F1EA",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -42,6 +45,12 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "backgroundColor": "#F4F1EA"
+    "backgroundColor": "#F4F1EA",
+    "extra": {
+      "eas": {
+        "projectId": "dbd41f5c-4046-48ab-a83f-64c540f8d9c0"
+      }
+    },
+    "owner": "ianel"
   }
 }
