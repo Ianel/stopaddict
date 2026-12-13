@@ -1,5 +1,4 @@
 import * as Haptics from 'expo-haptics';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
@@ -23,10 +22,9 @@ export default function HomeScreen() {
   const [selectedId, setSelectedId] = useState<number>();
 
   const selected = addictions?.find((a) => a.id === selectedId) ?? addictions?.[0];
-  const color = selected ? accent(selected.color) : C.primary;
 
   return (
-    <Screen glow={[alpha(color, 0.2), alpha(C.bg, 0)]}>
+    <Screen>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <View style={{ gap: 2 }}>
           <Txt variant="label">{formatToday(today)}</Txt>
@@ -49,7 +47,7 @@ export default function HomeScreen() {
                 color={accent(a.color)}
                 selected={a.id === selected?.id}
                 onPress={() => setSelectedId(a.id)}
-                icon={<Icon name={a.kind} size={15} color={a.id === selected?.id ? accent(a.color) : C.muted} />}
+                icon={<Icon name={a.kind} size={15} color={a.id === selected?.id ? C.white : C.muted} />}
               />
             ))}
             <Pressable
@@ -150,8 +148,6 @@ function Counter({ addiction, currency }: { addiction: Addiction; currency: stri
                 paddingVertical: 4,
                 borderRadius: 10,
                 backgroundColor: C.surface2,
-                borderWidth: 1,
-                borderColor: C.border,
                 maxWidth: inner * 0.85,
               }}>
               <Txt {...fixed} variant="caption" color={C.textSoft} numberOfLines={1} adjustsFontSizeToFit style={{ fontVariant: ['tabular-nums'] }}>
@@ -178,27 +174,21 @@ function Counter({ addiction, currency }: { addiction: Addiction; currency: stri
         </Txt>
       </Card>
 
-      {/* Chiffres clés : une ligne par chiffre, la valeur à droite. */}
-      <Card style={{ paddingVertical: 4 }}>
+      {/* Chiffres clés : trois petites cartes, valeurs abrégées, libellés sur deux lignes si besoin. */}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
         {addiction.dailyCost > 0 && (
-          <StatRow divider={false} label={t('home.saved')} value={formatMoney(savings(stats.totalMs, addiction.dailyCost), currency, true)} color={C.primary} />
+          <StatTile label={t('home.saved')} value={formatMoney(savings(stats.totalMs, addiction.dailyCost), currency, true)} />
         )}
-        <StatRow
-          divider={addiction.dailyCost > 0}
-          label={t('home.record')}
-          value={t('units.daysShort', { n: Math.floor(stats.recordMs / 86_400_000) })}
-          color={C.relapse}
-        />
+        <StatTile label={t('home.record')} value={t('units.daysShort', { n: Math.floor(stats.recordMs / 86_400_000) })} />
         {addiction.unitsPerDay > 0 ? (
-          <StatRow
+          <StatTile
             label={t('home.avoided')}
             value={`${formatCompact(savings(stats.totalMs, addiction.unitsPerDay))} ${addiction.unitLabel}`.trim()}
-            color={color}
           />
         ) : addiction.minutesPerDay > 0 ? (
-          <StatRow label={t('home.timeBack')} value={formatDuration(savings(stats.totalMs, addiction.minutesPerDay) * 60_000)} color={color} />
+          <StatTile label={t('home.timeBack')} value={formatDuration(savings(stats.totalMs, addiction.minutesPerDay) * 60_000)} />
         ) : null}
-      </Card>
+      </View>
 
       <Pressable accessibilityRole="button" onPress={() => router.push('/reasons')}>
         <Card style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
@@ -240,25 +230,17 @@ function Counter({ addiction, currency }: { addiction: Addiction; currency: stri
   );
 }
 
-function StatRow({ label, value, color, divider = true }: { label: string; value: string; color: string; divider?: boolean }) {
+function StatTile({ label, value }: { label: string; value: string }) {
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-        paddingVertical: 12,
-        borderTopWidth: divider ? 1 : 0,
-        borderTopColor: C.border,
-      }}>
-      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
-      <Txt variant="body" color={C.textSoft} style={{ flex: 1 }}>
-        {label}
-      </Txt>
-      <Txt variant="stat" style={{ fontSize: 18, flexShrink: 0 }}>
+    <Card style={{ flex: 1, paddingHorizontal: 10, paddingVertical: 12, gap: 4 }}>
+      {/* La valeur rétrécit plutôt que d'être coupée. */}
+      <Txt variant="stat" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
         {value}
       </Txt>
-    </View>
+      <Txt variant="caption" color={C.muted}>
+        {label}
+      </Txt>
+    </Card>
   );
 }
 
@@ -302,10 +284,6 @@ function Celebration({
             borderColor: alpha(color, 0.35),
             overflow: 'hidden',
           }}>
-          <LinearGradient
-            colors={[alpha(color, 0.25), alpha(color, 0)]}
-            style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 200 }}
-          />
           <Animated.View
             style={{
               transform: [{ scale }],

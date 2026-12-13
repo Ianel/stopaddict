@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import {
   Platform,
@@ -17,7 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { C, F, G, TYPE, alpha, radius, shadow, type TypeVariant } from '@/theme';
+import { C, F, TYPE, alpha, radius, type TypeVariant } from '@/theme';
 import { Icon, type IconName } from './Icon';
 
 // ---------- Texte ----------
@@ -69,21 +68,20 @@ export const Body = ({ children, style }: { children: ReactNode; style?: StylePr
 
 // ---------- Mise en page ----------
 
-/** Écran avec halo lumineux en haut. `glow` change la teinte du halo. */
+/** Écran à fond uni (crème par défaut ; `bg` pour l'écran SOS vert sombre). */
 export function Screen({
   children,
   scroll = true,
   edges = ['top'],
-  glow = G.glow,
+  bg = C.bg,
 }: {
   children: ReactNode;
   scroll?: boolean;
   edges?: ('top' | 'bottom')[];
-  glow?: readonly [string, string];
+  bg?: string;
 }) {
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <LinearGradient colors={glow} style={styles.glow} pointerEvents="none" />
+    <View style={{ flex: 1, backgroundColor: bg }}>
       <SafeAreaView style={{ flex: 1 }} edges={edges}>
         {scroll ? (
           <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -99,7 +97,7 @@ export function Screen({
 
 export function Card({ children, style, tint }: { children: ReactNode; style?: StyleProp<ViewStyle>; tint?: string }) {
   return (
-    <View style={[styles.card, tint ? { backgroundColor: alpha(tint, 0.07), borderColor: alpha(tint, 0.22), shadowOpacity: 0, elevation: 0 } : null, style]}>
+    <View style={[styles.card, tint ? { backgroundColor: alpha(tint, 0.08) } : null, style]}>
       {children}
     </View>
   );
@@ -125,9 +123,7 @@ export function IconBadge({ icon, color = C.primary, size = 40 }: { icon: IconNa
         width: size,
         height: size,
         borderRadius: size * 0.32,
-        backgroundColor: alpha(color, 0.16),
-        borderWidth: 1,
-        borderColor: alpha(color, 0.3),
+        backgroundColor: alpha(color, 0.12),
         alignItems: 'center',
         justifyContent: 'center',
       }}>
@@ -157,7 +153,7 @@ export function Button({
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
 }) {
-  const gradient = variant === 'primary' ? G.primary : variant === 'sos' ? G.sos : null;
+  const fill = variant === 'primary' ? C.primary : variant === 'sos' ? C.sos : null;
   const fg =
     variant === 'primary' ? C.onPrimary : variant === 'sos' ? C.white : variant === 'danger' ? C.sos : variant === 'ghost' ? C.primary : C.text;
 
@@ -169,21 +165,12 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        variant === 'secondary' && { backgroundColor: C.surface, borderColor: C.border, ...shadow() },
+        fill && { backgroundColor: fill },
+        variant === 'secondary' && { backgroundColor: C.surface, borderColor: C.border },
         variant === 'danger' && { borderColor: alpha(C.sos, 0.5) },
-        gradient && {
-          shadowColor: gradient[1],
-          shadowOpacity: 0.3,
-          shadowRadius: 14,
-          shadowOffset: { width: 0, height: 6 },
-          elevation: 4,
-        },
-        { opacity: disabled ? 0.4 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
+        { opacity: disabled ? 0.4 : pressed ? 0.85 : 1 },
         style,
       ]}>
-      {gradient && (
-        <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: radius.pill }]} />
-      )}
       {icon && <Icon name={icon} size={18} color={fg} />}
       <Txt variant="button" color={fg} style={{ flexShrink: 1, textAlign: 'center' }}>
         {title}
@@ -213,12 +200,12 @@ export function Chip({
       style={({ pressed }) => [
         styles.chip,
         selected
-          ? { backgroundColor: alpha(color, 0.18), borderColor: color }
+          ? { backgroundColor: color, borderColor: color }
           : { backgroundColor: C.surface, borderColor: C.border },
         { opacity: pressed ? 0.8 : 1 },
       ]}>
       {icon}
-      <Txt variant="label" color={selected ? color : C.textSoft} style={{ fontFamily: F.bodySemi, flexShrink: 0 }}>
+      <Txt variant="label" color={selected ? C.white : C.text} style={{ fontFamily: F.bodyMed, flexShrink: 0 }}>
         {label}
       </Txt>
     </Pressable>
@@ -273,19 +260,17 @@ export function IconButton({
 }
 
 export const styles = StyleSheet.create({
-  glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 420 },
   screen: { padding: 20, paddingBottom: 48, gap: 18 },
   card: {
     backgroundColor: C.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: C.border,
+    borderColor: C.cardBorder,
     padding: 16,
-    ...shadow(),
   },
   button: {
     minHeight: 54,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: 'transparent',
     paddingHorizontal: 18,

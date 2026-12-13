@@ -10,7 +10,7 @@ import { getAddiction, listStreaks, relapse } from '@/db/repo';
 import { t } from '@/i18n';
 import { formatDuration } from '@/lib/format';
 import { streakStats } from '@/lib/time';
-import { C, accent, alpha } from '@/theme';
+import { C, accent } from '@/theme';
 
 export default function RelapseScreen() {
   const db = useSQLiteContext();
@@ -29,7 +29,7 @@ export default function RelapseScreen() {
 
   if (result) {
     return (
-      <Screen edges={['bottom']} glow={[alpha(color, 0.22), alpha(C.bg, 0)]}>
+      <Screen edges={['bottom']}>
         <View style={{ alignItems: 'center', gap: 16, marginTop: 40 }}>
           <IconBadge icon="heart" color={color} size={96} />
           <Txt variant="overline" color={color}>

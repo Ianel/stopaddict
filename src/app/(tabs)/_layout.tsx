@@ -14,7 +14,7 @@ function TabIcon({ name, color, focused }: { name: IconName; color: string; focu
         borderRadius: 13,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: focused ? alpha(color, 0.16) : 'transparent',
+        backgroundColor: focused ? alpha(color, 0.12) : 'transparent',
       }}>
       <Icon name={name} size={20} color={color} />
     </View>

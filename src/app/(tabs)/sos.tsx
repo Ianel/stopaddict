@@ -1,21 +1,22 @@
 import * as Haptics from 'expo-haptics';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { IconName } from '@/components/Icon';
-import { Button, Card, IconBadge, Txt } from '@/components/ui';
+import { Icon } from '@/components/Icon';
+import { Button, Txt } from '@/components/ui';
 import { useAllStreaks, useNow, useReasons, useSettings } from '@/hooks';
 import { t } from '@/i18n';
 import { formatDuration } from '@/lib/format';
-import { C, G, HUE, alpha, radius } from '@/theme';
+import { C, alpha, radius } from '@/theme';
 
 const PHASE_MS = 4000;
 const TIMER_MS = 10 * 60_000;
 const native = Platform.OS !== 'web';
-const BREATH = C.primary;
+const BREATH = C.breath;
 
 export default function SosScreen() {
   const settings = useSettings();
@@ -47,48 +48,50 @@ export default function SosScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <LinearGradient colors={G.sosGlow} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 460 }} pointerEvents="none" />
+    <View style={{ flex: 1, backgroundColor: C.sosBg }}>
+      <StatusBar style="light" />
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         <ScrollView contentContainerStyle={{ padding: 20, gap: 18, flexGrow: 1 }} showsVerticalScrollIndicator={false}>
           <View style={{ gap: 6 }}>
-            <Txt variant="overline" color={C.sos}>
+            <Txt variant="overline" color={C.sosLabel}>
               SOS
             </Txt>
-            <Txt variant="title">{t('sos.title')}</Txt>
-            <Txt>{t('sos.intro')}</Txt>
+            <Txt variant="title" color={C.sosText}>
+              {t('sos.title')}
+            </Txt>
+            <Txt color={C.sosMuted}>{t('sos.intro')}</Txt>
           </View>
 
           <Breathing />
 
           <Pressable accessibilityRole="button" onPress={() => setReasonIdx((i) => i + 1)}>
-            <Card style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-              <IconBadge icon="heart" color={C.sos} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Txt variant="overline">{t('sos.why')}</Txt>
-                <Txt variant="bodyMed" color={C.text}>
+            <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center', backgroundColor: C.sosCard, borderRadius: radius.md, padding: 16 }}>
+              <Icon name="heart" size={22} color={C.breath} />
+              <View style={{ flex: 1, gap: 4 }}>
+                <Txt variant="overline" color={C.sosLabel}>
+                  {t('sos.why')}
+                </Txt>
+                <Txt variant="bodyMed" color={C.sosText} style={{ fontSize: 15 }}>
                   {reason?.text ?? t('home.noReason')}
                 </Txt>
                 {holding >= 3_600_000 && (
-                  <Txt variant="label" color={C.primary}>
+                  <Txt variant="label" color={C.breath}>
                     {t('sos.holding', { duration: formatDuration(holding) })}
                   </Txt>
                 )}
               </View>
-            </Card>
+            </View>
           </Pressable>
 
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Tile
               icon="timer"
-              color={C.relapse}
               active={!!timerEnd}
               label={timerEnd ? (remaining > 0 ? t('sos.timerRunning', { time: mmss }) : t('sos.timerDone')) : t('sos.timer')}
               onPress={() => setTimerEnd(timerEnd && remaining > 0 ? null : Date.now() + TIMER_MS)}
             />
             <Tile
               icon="water"
-              color={HUE.teal}
               active={water}
               label={water ? t('sos.waterDone') : t('sos.water')}
               onPress={() => {
@@ -110,7 +113,7 @@ export default function SosScreen() {
             accessibilityRole="link"
             onPress={() => router.push('/help')}
             style={{ minHeight: 44, justifyContent: 'center' }}>
-            <Txt variant="label" color={C.textSoft} style={{ textAlign: 'center', textDecorationLine: 'underline' }}>
+            <Txt variant="label" color={C.sosMuted} style={{ textAlign: 'center', textDecorationLine: 'underline' }}>
               {t('sos.help')}
             </Txt>
           </Pressable>
@@ -124,13 +127,11 @@ function Tile({
   icon,
   label,
   onPress,
-  color,
   active,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
-  color: string;
   active: boolean;
 }) {
   return (
@@ -141,17 +142,17 @@ function Tile({
         flex: 1,
         minHeight: 96,
         borderRadius: radius.md,
-        backgroundColor: active ? alpha(color, 0.12) : C.surface,
+        backgroundColor: active ? alpha(C.breath, 0.22) : 'transparent',
         borderWidth: 1,
-        borderColor: active ? alpha(color, 0.4) : C.border,
+        borderColor: active ? C.breath : C.sosBorder,
         alignItems: 'center',
         justifyContent: 'center',
         gap: 10,
         padding: 10,
         opacity: pressed ? 0.8 : 1,
       })}>
-      <IconBadge icon={icon} color={color} size={38} />
-      <Txt variant="label" color={C.text} style={{ textAlign: 'center', fontVariant: ['tabular-nums'] }}>
+      <Icon name={icon} size={24} color={C.sosText} />
+      <Txt variant="label" color={C.sosText} style={{ textAlign: 'center', fontVariant: ['tabular-nums'] }}>
         {label}
       </Txt>
     </Pressable>
@@ -197,8 +198,8 @@ function Breathing() {
     <View style={{ alignItems: 'center', gap: 18 }}>
       <View style={{ width: 250, height: 250, alignItems: 'center', justifyContent: 'center' }}>
         {/* anneaux fixes */}
-        <View style={{ position: 'absolute', width: 250, height: 250, borderRadius: 125, borderWidth: 1, borderColor: alpha(BREATH, 0.15) }} />
-        <View style={{ position: 'absolute', width: 200, height: 200, borderRadius: 100, borderWidth: 1, borderColor: alpha(BREATH, 0.1) }} />
+        <View style={{ position: 'absolute', width: 250, height: 250, borderRadius: 125, borderWidth: 1, borderColor: alpha(BREATH, 0.25) }} />
+        <View style={{ position: 'absolute', width: 200, height: 200, borderRadius: 100, borderWidth: 1, borderColor: alpha(BREATH, 0.18) }} />
         {/* bulle qui respire */}
         <Animated.View
           style={{
@@ -206,15 +207,14 @@ function Breathing() {
             width: 240,
             height: 240,
             borderRadius: 120,
-            overflow: 'hidden',
+            backgroundColor: alpha(BREATH, 0.22),
             transform: [{ scale }],
-          }}>
-          <LinearGradient colors={[alpha(BREATH, 0.42), alpha(BREATH, 0.12)]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={{ flex: 1 }} />
-        </Animated.View>
-        <Txt variant="title" accessibilityLiveRegion="polite">
+          }}
+        />
+        <Txt variant="title" color={C.sosText} accessibilityLiveRegion="polite">
           {running ? (inhale ? t('sos.inhale') : t('sos.exhale')) : t('sos.ready')}
         </Txt>
-        <Txt variant="label" color={C.textSoft} style={{ marginTop: 2 }}>
+        <Txt variant="label" color={C.sosMuted} style={{ marginTop: 2 }}>
           {t('sos.seconds')}
         </Txt>
       </View>
@@ -226,12 +226,12 @@ function Breathing() {
           paddingHorizontal: 22,
           borderRadius: radius.pill,
           borderWidth: 1,
-          borderColor: C.borderHi,
-          backgroundColor: C.surface,
+          borderColor: C.sosBorder,
+          backgroundColor: 'transparent',
           justifyContent: 'center',
           opacity: pressed ? 0.8 : 1,
         })}>
-        <Txt variant="label" color={C.text}>
+        <Txt variant="label" color={C.sosText}>
           {running ? t('sos.stop') : t('sos.start')}
         </Txt>
       </Pressable>

@@ -26,7 +26,7 @@ export default function StatsScreen() {
   const current = streaks.find((s) => s.endedAt === null);
 
   return (
-    <Screen glow={[alpha(color, 0.16), alpha(C.bg, 0)]}>
+    <Screen>
       <Txt variant="title">{t('stats.title')}</Txt>
 
       {addictions.length > 1 && (
@@ -43,7 +43,7 @@ export default function StatsScreen() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               <Tile icon="timer" color={color} label={t('details.current')} value={formatDuration(current ? now - current.startedAt : 0)} />
               <Tile icon="award" color={C.relapse} label={t('details.record')} value={formatDuration(stats.recordMs)} />
-              <Tile icon="chart" color={HUE.teal} label={t('details.average')} value={formatDuration(stats.averageMs)} />
+              <Tile icon="chart" color={HUE.blue} label={t('details.average')} value={formatDuration(stats.averageMs)} />
               <Tile icon="refresh" color={HUE.violet} label={t('details.attempts')} value={String(stats.count)} />
             </View>
           </Section>

@@ -13,7 +13,7 @@ import { formatDateTime } from '@/lib/format';
 import { C, HUE, accent, alpha, radius } from '@/theme';
 
 // Du plus difficile au meilleur.
-const MOOD_COLORS = [HUE.coral, HUE.amber, HUE.slate, HUE.green, HUE.blue];
+const MOOD_COLORS = [HUE.coral, HUE.amber, HUE.slate, HUE.green, HUE.teal];
 
 function cravingColor(n: number) {
   if (n <= 3) return HUE.green;
@@ -108,8 +108,11 @@ export default function JournalScreen() {
                     borderColor: active ? col : C.border,
                     backgroundColor: active ? alpha(col, 0.16) : C.surface2,
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: 4,
+                    // Aligné en haut : les chiffres restent sur la même ligne même si un libellé passe sur 2 lignes.
+                    justifyContent: 'flex-start',
+                    paddingTop: 12,
+                    paddingBottom: 8,
+                    paddingHorizontal: 4,
                     gap: 4,
                   }}>
                   <Txt variant="h2" color={active ? col : C.text}>

@@ -25,7 +25,7 @@ export default function AddictionDetails() {
   const stats = streakStats(streaks, now);
 
   return (
-    <Screen edges={['bottom']} glow={[alpha(color, 0.16), alpha(C.bg, 0)]}>
+    <Screen edges={['bottom']}>
       <Stack.Screen
         options={{
           title: addiction.name,
@@ -51,7 +51,7 @@ export default function AddictionDetails() {
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <Tile icon="award" color={C.relapse} label={t('details.record')} value={formatDuration(stats.recordMs)} />
-        <Tile icon="chart" color={HUE.teal} label={t('details.average')} value={formatDuration(stats.averageMs)} />
+        <Tile icon="chart" color={HUE.blue} label={t('details.average')} value={formatDuration(stats.averageMs)} />
         <Tile icon="refresh" color={HUE.violet} label={t('details.attempts')} value={String(stats.count)} />
         {addiction.dailyCost > 0 && (
           <Tile
