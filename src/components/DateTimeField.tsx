@@ -1,10 +1,10 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 import { formatDateTime } from '@/lib/format';
 import { C } from '@/theme';
-import { styles } from './ui';
+import { styles, Txt } from './ui';
 
 /** Sélecteur date + heure (iOS : compact ; Android : deux boîtes de dialogue). */
 export function DateTimeField({
@@ -23,16 +23,18 @@ export function DateTimeField({
   if (Platform.OS === 'ios') {
     return (
       <View style={{ gap: 6 }}>
-        <Text style={styles.fieldLabel}>{label}</Text>
+        <Txt variant="label" color={C.textSoft}>{label}</Txt>
         <DateTimePicker
           value={new Date(value)}
           mode="datetime"
           display="compact"
+          themeVariant="light"
+          accentColor={C.primary}
           maximumDate={max}
           onChange={(_, d) => d && onChange(d.getTime())}
           style={{ alignSelf: 'flex-start' }}
         />
-        {help ? <Text style={styles.help}>{help}</Text> : null}
+        {help ? <Txt variant="caption" color={C.muted}>{help}</Txt> : null}
       </View>
     );
   }
@@ -61,15 +63,15 @@ export function DateTimeField({
 
   return (
     <View style={{ gap: 6 }}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <Txt variant="label" color={C.textSoft}>{label}</Txt>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label} : ${formatDateTime(value)}`}
         onPress={openAndroid}
         style={[styles.input, { justifyContent: 'center' }]}>
-        <Text style={{ fontSize: 16, color: C.text }}>{formatDateTime(value)}</Text>
+        <Txt variant="body" color={C.text} style={{ fontSize: 16 }}>{formatDateTime(value)}</Txt>
       </Pressable>
-      {help ? <Text style={styles.help}>{help}</Text> : null}
+      {help ? <Txt variant="caption" color={C.muted}>{help}</Txt> : null}
     </View>
   );
 }

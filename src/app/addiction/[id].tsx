@@ -1,15 +1,15 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Icon } from '@/components/Icon';
-import { Body, Button, Card, H1, IconButton, Label, Screen, Section } from '@/components/ui';
+import { Icon, type IconName } from '@/components/Icon';
+import { Button, Card, IconBadge, IconButton, Screen, Section, Txt } from '@/components/ui';
 import { useQuery } from '@/db/events';
 import { getAddiction, listStreaks } from '@/db/repo';
 import { useNow, useSettings } from '@/hooks';
 import { t, type TKey } from '@/i18n';
 import { formatDate, formatDateTime, formatDuration, formatMoney } from '@/lib/format';
 import { MILESTONES, savings, streakDuration, streakStats } from '@/lib/time';
-import { C } from '@/theme';
+import { C, HUE, accent, alpha } from '@/theme';
 
 export default function AddictionDetails() {
   const id = Number(useLocalSearchParams<{ id: string }>().id);
@@ -19,12 +19,13 @@ export default function AddictionDetails() {
   const streaks = useQuery((db) => listStreaks(db, id), [id]).data ?? [];
 
   if (!addiction) return null;
+  const color = accent(addiction.color);
   const current = streaks.find((s) => s.endedAt === null);
   const elapsed = current ? now - current.startedAt : 0;
   const stats = streakStats(streaks, now);
 
   return (
-    <Screen edges={['bottom']}>
+    <Screen edges={['bottom']} glow={[alpha(color, 0.16), alpha(C.bg, 0)]}>
       <Stack.Screen
         options={{
           title: addiction.name,
@@ -40,49 +41,72 @@ export default function AddictionDetails() {
         }}
       />
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: addiction.color, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={addiction.kind} color={C.white} />
-        </View>
-        <View>
-          <H1>{formatDuration(elapsed)}</H1>
-          {current && <Label>{t('details.since', { start: formatDateTime(current.startedAt) })}</Label>}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <IconBadge icon={addiction.kind} color={color} size={56} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt variant="title">{formatDuration(elapsed)}</Txt>
+          {current && <Txt variant="label">{t('details.since', { start: formatDateTime(current.startedAt) })}</Txt>}
         </View>
       </View>
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Tile label={t('details.record')} value={formatDuration(stats.recordMs)} />
-        <Tile label={t('details.average')} value={formatDuration(stats.averageMs)} />
-        <Tile label={t('details.attempts')} value={String(stats.count)} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        <Tile icon="award" color={C.relapse} label={t('details.record')} value={formatDuration(stats.recordMs)} />
+        <Tile icon="chart" color={HUE.teal} label={t('details.average')} value={formatDuration(stats.averageMs)} />
+        <Tile icon="refresh" color={HUE.violet} label={t('details.attempts')} value={String(stats.count)} />
         {addiction.dailyCost > 0 && (
-          <Tile label={t('details.totalSaved')} value={formatMoney(savings(stats.totalMs, addiction.dailyCost), currency)} />
+          <Tile
+            icon="check"
+            color={C.primary}
+            label={t('details.totalSaved')}
+            value={formatMoney(savings(stats.totalMs, addiction.dailyCost), currency, true)}
+          />
         )}
         {addiction.minutesPerDay > 0 && (
-          <Tile label={t('details.totalTime')} value={formatDuration(savings(stats.totalMs, addiction.minutesPerDay) * 60_000)} />
+          <Tile
+            icon="timer"
+            color={color}
+            label={t('details.totalTime')}
+            value={formatDuration(savings(stats.totalMs, addiction.minutesPerDay) * 60_000)}
+          />
         )}
       </View>
 
       <Section title={t('details.milestones')}>
-        <Card style={{ gap: 12 }}>
-          {MILESTONES.map((m) => {
+        <Card style={{ gap: 0, paddingVertical: 6 }}>
+          {MILESTONES.map((m, i) => {
             const done = elapsed >= m.ms;
             return (
-              <View key={m.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View
+                key={m.key}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 14,
+                  paddingVertical: 10,
+                  borderTopWidth: i ? 1 : 0,
+                  borderTopColor: C.border,
+                }}>
                 <View
                   style={{
-                    width: 32,
-                    height: 32,
-                    borderRadius: 16,
-                    backgroundColor: done ? addiction.color : C.track,
+                    width: 34,
+                    height: 34,
+                    borderRadius: 17,
+                    backgroundColor: done ? alpha(color, 0.18) : C.surface2,
+                    borderWidth: 1,
+                    borderColor: done ? color : C.border,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}>
-                  <Icon name={done ? 'award' : 'timer'} size={16} color={done ? C.white : C.muted} />
+                  <Icon name={done ? 'award' : 'timer'} size={16} color={done ? color : C.muted} />
                 </View>
-                <Text style={{ flex: 1, fontSize: 15, color: done ? C.text : C.muted, fontWeight: done ? '600' : '400' }}>
+                <Txt variant={done ? 'bodyMed' : 'body'} color={done ? C.text : C.muted} style={{ flex: 1 }}>
                   {t(`milestones.${m.key}` as TKey)}
-                </Text>
-                {current && <Label>{formatDate(current.startedAt + m.ms)}</Label>}
+                </Txt>
+                {current && (
+                  <Txt variant="caption" color={done ? color : C.muted}>
+                    {formatDate(current.startedAt + m.ms)}
+                  </Txt>
+                )}
               </View>
             );
           })}
@@ -97,30 +121,42 @@ export default function AddictionDetails() {
       />
 
       <Section title={t('details.history')}>
-        {[...streaks].reverse().map((s) => (
-          <Card key={s.id} style={{ gap: 4 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Text style={{ fontSize: 16, fontWeight: '700', color: C.text }}>{formatDuration(streakDuration(s, now))}</Text>
-              {s.endedAt === null && <Text style={{ color: addiction.color, fontWeight: '600' }}>{t('details.ongoing')}</Text>}
-            </View>
-            <Label>
-              {s.endedAt === null
-                ? t('details.since', { start: formatDate(s.startedAt) })
-                : t('details.from', { start: formatDate(s.startedAt), end: formatDate(s.endedAt) })}
-            </Label>
-            {s.relapseNote ? <Body style={{ fontSize: 14 }}>« {s.relapseNote} »</Body> : null}
-          </Card>
-        ))}
+        {[...streaks].reverse().map((s) => {
+          const ongoing = s.endedAt === null;
+          return (
+            <Card key={s.id} tint={ongoing ? color : undefined} style={{ gap: 4 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Txt variant="h3">{formatDuration(streakDuration(s, now))}</Txt>
+                {ongoing && (
+                  <Txt variant="overline" color={color}>
+                    {t('details.ongoing')}
+                  </Txt>
+                )}
+              </View>
+              <Txt variant="caption" color={C.muted}>
+                {ongoing
+                  ? t('details.since', { start: formatDate(s.startedAt) })
+                  : t('details.from', { start: formatDate(s.startedAt), end: formatDate(s.endedAt ?? s.startedAt) })}
+              </Txt>
+              {s.relapseNote ? <Txt style={{ fontSize: 14, fontStyle: 'italic' }}>« {s.relapseNote} »</Txt> : null}
+            </Card>
+          );
+        })}
       </Section>
     </Screen>
   );
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
+function Tile({ label, value, icon, color }: { label: string; value: string; icon: IconName; color: string }) {
   return (
-    <Card style={{ flexBasis: '47%', flexGrow: 1 }}>
-      <Label>{label}</Label>
-      <Text style={{ fontSize: 18, fontWeight: '700', color: C.text, marginTop: 4 }}>{value}</Text>
+    <Card style={{ flexBasis: '46%', flexGrow: 1, gap: 12 }}>
+      <IconBadge icon={icon} color={color} size={34} />
+      <View style={{ gap: 2 }}>
+        <Txt variant="caption" color={C.muted}>
+          {label}
+        </Txt>
+        <Txt variant="stat">{value}</Txt>
+      </View>
     </Card>
   );
 }

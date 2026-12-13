@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
-import { Body, Button, Card, Field, Screen, Section } from '@/components/ui';
+import { Button, Card, Field, IconBadge, Screen, Section, Txt } from '@/components/ui';
 import { getSettings, saveSettings } from '@/db/repo';
 import { DEFAULT_SETTINGS } from '@/hooks';
 import { t } from '@/i18n';
@@ -26,29 +26,53 @@ export default function SettingsScreen() {
 
   return (
     <Screen edges={['bottom']}>
-      <Field label={t('settings.displayName')} value={form.displayName} onChangeText={set('displayName')} />
+      <Card style={{ gap: 16 }}>
+        <Field label={t('settings.displayName')} value={form.displayName} onChangeText={set('displayName')} />
+        <Field label={t('settings.currency')} value={form.currency} onChangeText={set('currency')} />
+      </Card>
+
       <Section title={t('settings.contact')}>
-        <Field label={t('settings.contactName')} value={form.contactName} onChangeText={set('contactName')} />
-        <Field label={t('settings.contactPhone')} value={form.contactPhone} onChangeText={set('contactPhone')} keyboardType="phone-pad" />
+        <Card style={{ gap: 16 }}>
+          <Field label={t('settings.contactName')} value={form.contactName} onChangeText={set('contactName')} />
+          <Field
+            label={t('settings.contactPhone')}
+            value={form.contactPhone}
+            onChangeText={set('contactPhone')}
+            keyboardType="phone-pad"
+          />
+        </Card>
       </Section>
-      <Field label={t('settings.currency')} value={form.currency} onChangeText={set('currency')} />
+
       <Button
         title={t('common.save')}
+        icon="check"
         onPress={async () => {
           await saveSettings(db, form);
           setSaved(true);
         }}
       />
-      {saved && <Body style={{ color: C.primary }}>{t('settings.saved')}</Body>}
+      {saved && (
+        <Txt variant="bodyMed" color={C.primary} style={{ textAlign: 'center' }}>
+          {t('settings.saved')}
+        </Txt>
+      )}
 
       <Pressable accessibilityRole="button" onPress={() => router.push('/reasons')}>
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Icon name="heart" color={C.primary} />
-          <Text style={{ flex: 1, fontSize: 15, color: C.text, fontWeight: '600' }}>{t('settings.reasons')}</Text>
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <IconBadge icon="heart" color={C.sos} />
+          <Txt variant="bodyMed" color={C.text} style={{ flex: 1 }}>
+            {t('settings.reasons')}
+          </Txt>
           <Icon name="chevron" color={C.muted} />
         </Card>
       </Pressable>
-      <Body style={{ fontSize: 13 }}>{t('settings.privacy')}</Body>
+
+      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingHorizontal: 4 }}>
+        <Icon name="check" size={16} color={C.primary} />
+        <Txt variant="caption" color={C.muted} style={{ flex: 1 }}>
+          {t('settings.privacy')}
+        </Txt>
+      </View>
     </Screen>
   );
 }

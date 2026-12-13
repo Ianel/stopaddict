@@ -1,11 +1,11 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { DateTimeField } from '@/components/DateTimeField';
 import { Icon } from '@/components/Icon';
-import { Body, Button, Chip, Field, Screen, styles } from '@/components/ui';
+import { Button, Card, Chip, Field, Screen, Section, Txt } from '@/components/ui';
 import {
   createAddiction,
   deleteAddiction,
@@ -17,7 +17,7 @@ import {
 import { useSettings } from '@/hooks';
 import { t } from '@/i18n';
 import { confirmDestructive } from '@/lib/confirm';
-import { ADDICTION_COLORS, C, KIND_DEFAULTS, KINDS } from '@/theme';
+import { ADDICTION_COLORS, C, KIND_DEFAULTS, KINDS, accent, alpha } from '@/theme';
 
 const parseNum = (s: string) => {
   const n = Number(s.replace(',', '.').replace(/\s/g, ''));
@@ -50,7 +50,7 @@ export default function AddictionForm() {
       setKind(a.kind);
       setName(a.name);
       setNameTouched(true);
-      setColor(a.color);
+      setColor(accent(a.color));
       setDailyCost(a.dailyCost ? String(a.dailyCost) : '');
       setUnitsPerDay(a.unitsPerDay ? String(a.unitsPerDay) : '');
       setUnitLabel(a.unitLabel);
@@ -95,8 +95,7 @@ export default function AddictionForm() {
     <Screen edges={['bottom']}>
       <Stack.Screen options={{ title: editId ? t('form.editTitle') : t('form.newTitle') }} />
 
-      <View style={{ gap: 8 }}>
-        <Text style={styles.fieldLabel}>{t('form.type')}</Text>
+      <Section title={t('form.type')}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {KINDS.map((k) => (
             <Chip
@@ -105,76 +104,80 @@ export default function AddictionForm() {
               selected={kind === k}
               color={color}
               onPress={() => chooseKind(k)}
-              icon={<Icon name={k} size={16} color={kind === k ? C.white : C.text} />}
+              icon={<Icon name={k} size={16} color={kind === k ? color : C.muted} />}
             />
           ))}
         </View>
-      </View>
+      </Section>
 
-      <Field
-        label={t('form.name')}
-        placeholder={t('form.namePlaceholder')}
-        value={name}
-        onChangeText={(v) => {
-          setName(v);
-          setNameTouched(true);
-          setError('');
-        }}
-      />
+      <Card style={{ gap: 18 }}>
+        <Field
+          label={t('form.name')}
+          placeholder={t('form.namePlaceholder')}
+          value={name}
+          onChangeText={(v) => {
+            setName(v);
+            setNameTouched(true);
+            setError('');
+          }}
+        />
 
-      <DateTimeField label={t('form.start')} help={t('form.startHelp')} value={startedAt} onChange={setStartedAt} />
+        <DateTimeField label={t('form.start')} help={t('form.startHelp')} value={startedAt} onChange={setStartedAt} />
 
-      <View style={{ gap: 8 }}>
-        <Text style={styles.fieldLabel}>{t('form.color')}</Text>
-        <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-          {ADDICTION_COLORS.map((c) => (
-            <Pressable
-              key={c}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: c === color }}
-              accessibilityLabel={c}
-              onPress={() => setColor(c)}
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                backgroundColor: c,
-                borderWidth: 3,
-                borderColor: c === color ? C.text : 'transparent',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}>
-              {c === color && <Icon name="check" size={20} color={C.white} />}
-            </Pressable>
-          ))}
+        <View style={{ gap: 8 }}>
+          <Txt variant="label" color={C.textSoft}>{t('form.color')}</Txt>
+          <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+            {ADDICTION_COLORS.map((c) => (
+              <Pressable
+                key={c}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: c === color }}
+                accessibilityLabel={c}
+                onPress={() => setColor(c)}
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  backgroundColor: c === color ? c : alpha(c, 0.35),
+                  borderWidth: 2,
+                  borderColor: c === color ? C.text : alpha(c, 0.6),
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                {c === color && <Icon name="check" size={20} color={C.onPrimary} />}
+              </Pressable>
+            ))}
+          </View>
         </View>
-      </View>
+      </Card>
 
-      <Body style={{ fontSize: 13 }}>{t('form.optional')}</Body>
-      <Field
-        label={t('form.dailyCost', { currency })}
-        keyboardType="decimal-pad"
-        value={dailyCost}
-        onChangeText={setDailyCost}
-        placeholder="0"
-      />
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <Field label={t('form.unitsPerDay')} keyboardType="decimal-pad" value={unitsPerDay} onChangeText={setUnitsPerDay} placeholder="0" />
+      <Card style={{ gap: 18 }}>
+        <Txt variant="caption" color={C.muted}>{t('form.optional')}</Txt>
+        <Field
+          label={t('form.dailyCost', { currency })}
+          keyboardType="decimal-pad"
+          value={dailyCost}
+          onChangeText={setDailyCost}
+          placeholder="0"
+        />
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <Field label={t('form.unitsPerDay')} keyboardType="decimal-pad" value={unitsPerDay} onChangeText={setUnitsPerDay} placeholder="0" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Field label={t('form.unitLabel')} value={unitLabel} onChangeText={setUnitLabel} placeholder={t('form.unitPlaceholder')} />
+          </View>
         </View>
-        <View style={{ flex: 1 }}>
-          <Field label={t('form.unitLabel')} value={unitLabel} onChangeText={setUnitLabel} placeholder={t('form.unitPlaceholder')} />
-        </View>
-      </View>
-      <Field
-        label={t('form.minutesPerDay')}
-        keyboardType="number-pad"
-        value={minutesPerDay}
-        onChangeText={setMinutesPerDay}
-        placeholder="0"
-      />
+        <Field
+          label={t('form.minutesPerDay')}
+          keyboardType="number-pad"
+          value={minutesPerDay}
+          onChangeText={setMinutesPerDay}
+          placeholder="0"
+        />
+      </Card>
 
-      {error ? <Text style={{ color: C.sos, fontWeight: '600' }}>{error}</Text> : null}
+      {error ? <Txt variant="bodyMed" color={C.sos}>{error}</Txt> : null}
       <Button title={t('common.save')} onPress={save} />
       {editId ? <Button title={t('common.delete')} variant="danger" icon="trash" onPress={remove} /> : null}
     </Screen>

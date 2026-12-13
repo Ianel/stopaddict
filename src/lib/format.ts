@@ -32,8 +32,15 @@ export function formatNumber(n: number, digits = 0): string {
   );
 }
 
-export function formatMoney(n: number, currency: string): string {
-  return `${formatNumber(n, n < 100 ? 2 : 0)} ${currency}`;
+/** Nombre court pour les petites cartes : 950, 12 400 → « 12,4 k », 3 200 000 → « 3,2 M ». */
+export function formatCompact(n: number): string {
+  if (n >= 1_000_000) return `${formatNumber(n / 1_000_000, 1)} M`;
+  if (n >= 10_000) return `${formatNumber(n / 1000, 1)} k`;
+  return formatNumber(n, n < 100 ? 1 : 0);
+}
+
+export function formatMoney(n: number, currency: string, compact = false): string {
+  return `${compact ? formatCompact(n) : formatNumber(n, n < 100 ? 2 : 0)} ${currency}`;
 }
 
 const isoDate = (ms: number) => {

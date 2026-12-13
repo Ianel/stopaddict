@@ -35,7 +35,7 @@ export type IconName = keyof typeof PATHS;
 export function Icon({
   name,
   size = 22,
-  color = '#1C2B2A',
+  color = '#0F172A',
   strokeWidth = 2,
 }: {
   name: IconName | AddictionKind;

@@ -1,19 +1,20 @@
 import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
-import { Animated, Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Animated, Modal, Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { ProgressRing } from '@/components/ProgressRing';
-import { Body, Button, Card, Chip, H1, IconButton, Label, Screen } from '@/components/ui';
+import { Button, Card, Chip, IconBadge, IconButton, Screen, Txt } from '@/components/ui';
 import { useQuery } from '@/db/events';
 import { listStreaks, markCelebrated, type Addiction } from '@/db/repo';
 import { pickDaily, useAddictions, useNow, useReasons, useSettings } from '@/hooks';
 import { t, type TKey } from '@/i18n';
-import { formatDuration, formatMoney, formatNumber, formatToday } from '@/lib/format';
+import { formatCompact, formatDuration, formatMoney, formatToday } from '@/lib/format';
 import { MILESTONES, breakdown, nextMilestone, reachedMilestoneIndex, savings, streakStats } from '@/lib/time';
-import { C, radius } from '@/theme';
+import { C, accent, alpha, radius } from '@/theme';
 
 export default function HomeScreen() {
   const addictions = useAddictions();
@@ -22,13 +23,16 @@ export default function HomeScreen() {
   const [selectedId, setSelectedId] = useState<number>();
 
   const selected = addictions?.find((a) => a.id === selectedId) ?? addictions?.[0];
+  const color = selected ? accent(selected.color) : C.primary;
 
   return (
-    <Screen>
+    <Screen glow={[alpha(color, 0.2), alpha(C.bg, 0)]}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <View>
-          <Label style={{ fontSize: 13 }}>{formatToday(today)}</Label>
-          <H1>{settings.displayName ? t('home.helloName', { name: settings.displayName }) : t('home.hello')}</H1>
+        <View style={{ gap: 2 }}>
+          <Txt variant="label">{formatToday(today)}</Txt>
+          <Txt variant="title">
+            {settings.displayName ? t('home.helloName', { name: settings.displayName }) : t('home.hello')}
+          </Txt>
         </View>
         <IconButton icon="settings" label={t('home.settings')} onPress={() => router.push('/settings')} />
       </View>
@@ -42,9 +46,10 @@ export default function HomeScreen() {
               <Chip
                 key={a.id}
                 label={a.name}
-                color={a.color}
+                color={accent(a.color)}
                 selected={a.id === selected?.id}
                 onPress={() => setSelectedId(a.id)}
+                icon={<Icon name={a.kind} size={15} color={a.id === selected?.id ? accent(a.color) : C.muted} />}
               />
             ))}
             <Pressable
@@ -52,16 +57,16 @@ export default function HomeScreen() {
               accessibilityLabel={t('home.addAddiction')}
               onPress={() => router.push('/addiction/form')}
               style={{
-                width: 38,
-                height: 38,
-                borderRadius: 19,
+                width: 40,
+                height: 40,
+                borderRadius: 20,
                 borderWidth: 1,
                 borderStyle: 'dashed',
-                borderColor: C.muted,
+                borderColor: C.borderHi,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}>
-              <Icon name="plus" size={18} />
+              <Icon name="plus" size={18} color={C.textSoft} />
             </Pressable>
           </ScrollView>
           {selected && <Counter addiction={selected} currency={settings.currency} />}
@@ -73,12 +78,19 @@ export default function HomeScreen() {
 
 function EmptyState() {
   return (
-    <Card style={{ gap: 12, padding: 20, marginTop: 24 }}>
-      <H1>{t('home.emptyTitle')}</H1>
-      <Body>{t('home.emptyText')}</Body>
+    <View style={{ gap: 20, marginTop: 32 }}>
+      <View style={{ alignItems: 'center', gap: 16 }}>
+        <ProgressRing progress={0.08} size={200}>
+          <Icon name="heart" size={48} color={C.primary} strokeWidth={1.6} />
+        </ProgressRing>
+        <Txt variant="title" style={{ textAlign: 'center' }}>
+          {t('home.emptyTitle')}
+        </Txt>
+        <Txt style={{ textAlign: 'center', maxWidth: 300 }}>{t('home.emptyText')}</Txt>
+      </View>
       <Button title={t('home.emptyCta')} icon="plus" onPress={() => router.push('/addiction/form')} />
-      <Button title={t('home.sos')} variant="sos" icon="alert" onPress={() => router.push('/sos')} />
-    </Card>
+      <Button title={t('home.sos')} variant="secondary" icon="alert" onPress={() => router.push('/sos')} />
+    </View>
   );
 }
 
@@ -88,6 +100,8 @@ function Counter({ addiction, currency }: { addiction: Addiction; currency: stri
   const streaks = useQuery((d) => listStreaks(d, addiction.id), [addiction.id]).data ?? [];
   const reasons = useReasons();
   const current = streaks.find((s) => s.endedAt === null);
+  const color = accent(addiction.color);
+  const { width } = useWindowDimensions();
 
   const elapsed = current ? now - current.startedAt : 0;
   const b = breakdown(elapsed);
@@ -101,77 +115,115 @@ function Counter({ addiction, currency }: { addiction: Addiction; currency: stri
 
   const nextLabel =
     next.key === 'years' ? t('milestones.years', { n: next.years ?? 1 }) : t(`milestones.${next.key}` as TKey);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const ringSize = Math.min(260, width - 80);
+  // Diamètre utile à l'intérieur de l'anneau : tout le contenu doit y tenir.
+  const inner = ringSize - 70;
+  const heroSize = Math.round(ringSize * 0.27);
+  // Dans l'anneau (taille fixe), la taille de police système n'agrandit pas le texte.
+  const fixed = { maxFontSizeMultiplier: 1 };
 
   return (
     <View style={{ gap: 16 }}>
-      <View style={{ alignItems: 'center', gap: 10 }}>
-        <ProgressRing progress={next.progress} color={addiction.color}>
-          <View style={{ alignItems: 'center' }}>
-            <Label style={{ fontSize: 13 }}>{t('home.since', { name: addiction.name })}</Label>
-            <Text
+      <View style={{ alignItems: 'center', marginTop: 4 }}>
+        <ProgressRing progress={next.progress} color={color} size={ringSize}>
+          <View style={{ alignItems: 'center', width: inner, height: inner, justifyContent: 'center' }}>
+            <Txt {...fixed} variant="overline" color={C.muted} numberOfLines={1} adjustsFontSizeToFit style={{ textAlign: 'center', maxWidth: inner * 0.8 }}>
+              {t('details.current')}
+            </Txt>
+            <Txt
+              {...fixed}
+              variant="hero"
+              numberOfLines={1}
+              adjustsFontSizeToFit
               accessibilityLabel={`${b.days} ${t('units.days', { n: b.days })}`}
-              style={{ fontSize: 72, fontWeight: '700', color: C.text, lineHeight: 80 }}>
+              style={{ fontSize: heroSize, lineHeight: Math.round(heroSize * 1.1), maxWidth: inner * 0.9, textAlign: 'center' }}>
               {b.days}
-            </Text>
-            <Text style={{ fontSize: 20, fontWeight: '600', color: C.text }}>{t('units.days', { n: b.days })}</Text>
-            <Label style={{ fontSize: 13, marginTop: 6, fontVariant: ['tabular-nums'] }}>
-              {t('units.hms', { h: b.hours, m: String(b.minutes).padStart(2, '0'), s: String(b.seconds).padStart(2, '0') })}
-            </Label>
+            </Txt>
+            <Txt {...fixed} variant="h3" color={color} numberOfLines={1}>
+              {t('units.days', { n: b.days })}
+            </Txt>
+            <View
+              style={{
+                marginTop: 8,
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+                borderRadius: 10,
+                backgroundColor: C.surface2,
+                borderWidth: 1,
+                borderColor: C.border,
+                maxWidth: inner * 0.85,
+              }}>
+              <Txt {...fixed} variant="caption" color={C.textSoft} numberOfLines={1} adjustsFontSizeToFit style={{ fontVariant: ['tabular-nums'] }}>
+                {`${pad(b.hours)} h ${pad(b.minutes)} min ${pad(b.seconds)} s`}
+              </Txt>
+            </View>
           </View>
         </ProgressRing>
-        <Body style={{ textAlign: 'center' }}>
-          {t('home.next', { milestone: nextLabel, remaining: formatDuration(next.remainingMs) })}
-        </Body>
       </View>
 
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      {/* Prochain palier : libellé et délai sur deux lignes, jamais coupés. */}
+      <Card tint={color} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
+        <IconBadge icon="award" color={color} size={36} />
+        <View style={{ flex: 1 }}>
+          <Txt variant="caption" color={C.muted}>
+            {t('home.nextLabel')}
+          </Txt>
+          <Txt variant="bodyMed" color={C.text}>
+            {nextLabel}
+          </Txt>
+        </View>
+        <Txt variant="label" color={color} style={{ textAlign: 'right', flexShrink: 1 }}>
+          {t('home.nextIn', { remaining: formatDuration(next.remainingMs) })}
+        </Txt>
+      </Card>
+
+      {/* Chiffres clés : une ligne par chiffre, la valeur à droite. */}
+      <Card style={{ paddingVertical: 4 }}>
         {addiction.dailyCost > 0 && (
-          <Stat label={t('home.saved')} value={formatMoney(savings(stats.totalMs, addiction.dailyCost), currency)} />
+          <StatRow divider={false} label={t('home.saved')} value={formatMoney(savings(stats.totalMs, addiction.dailyCost), currency, true)} color={C.primary} />
         )}
-        <Stat label={t('home.record')} value={t('units.daysShort', { n: Math.floor(stats.recordMs / 86_400_000) })} />
+        <StatRow
+          divider={addiction.dailyCost > 0}
+          label={t('home.record')}
+          value={t('units.daysShort', { n: Math.floor(stats.recordMs / 86_400_000) })}
+          color={C.relapse}
+        />
         {addiction.unitsPerDay > 0 ? (
-          <Stat
+          <StatRow
             label={t('home.avoided')}
-            value={`${formatNumber(savings(stats.totalMs, addiction.unitsPerDay))} ${addiction.unitLabel}`.trim()}
+            value={`${formatCompact(savings(stats.totalMs, addiction.unitsPerDay))} ${addiction.unitLabel}`.trim()}
+            color={color}
           />
         ) : addiction.minutesPerDay > 0 ? (
-          <Stat label={t('home.timeBack')} value={formatDuration(savings(stats.totalMs, addiction.minutesPerDay) * 60_000)} />
+          <StatRow label={t('home.timeBack')} value={formatDuration(savings(stats.totalMs, addiction.minutesPerDay) * 60_000)} color={color} />
         ) : null}
-      </View>
+      </Card>
 
       <Pressable accessibilityRole="button" onPress={() => router.push('/reasons')}>
-        <Card style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-          <View
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: radius.sm,
-              backgroundColor: C.primarySoft,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}>
-            <Icon name="heart" size={20} color={C.primary} />
+        <Card style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+          <IconBadge icon="heart" color={C.sos} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt variant="overline">{t('home.reasonOfDay')}</Txt>
+            <Txt variant="bodyMed" color={C.text}>
+              {reason?.text ?? t('home.noReason')}
+            </Txt>
           </View>
-          <View style={{ flex: 1 }}>
-            <Label>{t('home.reasonOfDay')}</Label>
-            <Text style={{ fontSize: 14, fontWeight: '500', color: C.text }}>{reason?.text ?? t('home.noReason')}</Text>
-          </View>
+          <Icon name="chevron" size={18} color={C.muted} />
         </Card>
       </Pressable>
 
       <Button title={t('home.sos')} variant="sos" icon="alert" onPress={() => router.push('/sos')} />
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
         <Button
           title={t('home.details')}
           variant="secondary"
-          icon="chart"
           style={{ flex: 1 }}
           onPress={() => router.push({ pathname: '/addiction/[id]', params: { id: addiction.id } })}
         />
         <Button
           title={t('home.relapse')}
           variant="secondary"
-          icon="refresh"
           style={{ flex: 1 }}
           onPress={() => router.push({ pathname: '/relapse', params: { id: addiction.id } })}
         />
@@ -181,21 +233,32 @@ function Counter({ addiction, currency }: { addiction: Addiction; currency: stri
         visible={toCelebrate >= 0}
         milestone={reached >= 0 ? t(`milestones.${MILESTONES[reached].key}` as TKey) : ''}
         name={addiction.name}
-        color={addiction.color}
+        color={color}
         onClose={() => current && markCelebrated(db, current.id, toCelebrate)}
       />
     </View>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function StatRow({ label, value, color, divider = true }: { label: string; value: string; color: string; divider?: boolean }) {
   return (
-    <Card style={{ flex: 1, padding: 12 }}>
-      <Label>{label}</Label>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 17, fontWeight: '700', color: C.text, marginTop: 4 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        paddingVertical: 12,
+        borderTopWidth: divider ? 1 : 0,
+        borderTopColor: C.border,
+      }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+      <Txt variant="body" color={C.textSoft} style={{ flex: 1 }}>
+        {label}
+      </Txt>
+      <Txt variant="stat" style={{ fontSize: 18, flexShrink: 0 }}>
         {value}
-      </Text>
-    </Card>
+      </Txt>
+    </View>
   );
 }
 
@@ -225,24 +288,47 @@ function Celebration({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(22,63,59,0.6)', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-        <Card style={{ alignItems: 'center', gap: 14, padding: 28, width: '100%', maxWidth: 360 }}>
+      <View style={{ flex: 1, backgroundColor: C.backdrop, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        <View
+          style={{
+            alignItems: 'center',
+            gap: 14,
+            padding: 28,
+            width: '100%',
+            maxWidth: 360,
+            borderRadius: radius.lg,
+            backgroundColor: C.surface,
+            borderWidth: 1,
+            borderColor: alpha(color, 0.35),
+            overflow: 'hidden',
+          }}>
+          <LinearGradient
+            colors={[alpha(color, 0.25), alpha(color, 0)]}
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 200 }}
+          />
           <Animated.View
             style={{
               transform: [{ scale }],
-              width: 96,
-              height: 96,
-              borderRadius: 48,
-              backgroundColor: color,
+              width: 104,
+              height: 104,
+              borderRadius: 52,
+              backgroundColor: alpha(color, 0.18),
+              borderWidth: 2,
+              borderColor: color,
               alignItems: 'center',
               justifyContent: 'center',
             }}>
-            <Icon name="award" size={48} color={C.white} />
+            <Icon name="award" size={50} color={color} strokeWidth={1.8} />
           </Animated.View>
-          <H1>{t('celebrate.title')}</H1>
-          <Body style={{ textAlign: 'center' }}>{text}</Body>
-          <Button title={t('celebrate.cta')} onPress={onClose} style={{ alignSelf: 'stretch' }} />
-        </Card>
+          <Txt variant="overline" color={color}>
+            {milestone}
+          </Txt>
+          <Txt variant="title">{t('celebrate.title')}</Txt>
+          <Txt style={{ textAlign: 'center' }}>{text}</Txt>
+          <View style={{ alignSelf: 'stretch', marginTop: 6 }}>
+            <Button title={t('celebrate.cta')} onPress={onClose} />
+          </View>
+        </View>
       </View>
     </Modal>
   );

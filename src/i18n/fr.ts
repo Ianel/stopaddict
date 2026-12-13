@@ -44,6 +44,8 @@ const fr = {
     helloName: 'Bonjour {name}',
     since: 'Sans « {name} » depuis',
     next: 'Prochain palier : {milestone} dans {remaining}',
+    nextLabel: 'Prochain palier',
+    nextIn: 'dans {remaining}',
     saved: 'Économisé',
     record: 'Record',
     avoided: 'Évitées',

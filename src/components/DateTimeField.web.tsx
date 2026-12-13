@@ -1,7 +1,8 @@
 import { createElement } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { styles } from './ui';
+import { C, F } from '@/theme';
+import { Txt } from './ui';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -24,7 +25,7 @@ export function DateTimeField({
 }) {
   return (
     <View style={{ gap: 6 }}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <Txt variant="label" color={C.textSoft}>{label}</Txt>
       {createElement('input', {
         type: 'datetime-local',
         'aria-label': label,
@@ -33,9 +34,9 @@ export function DateTimeField({
           const ms = new Date(e.target.value).getTime();
           if (!Number.isNaN(ms)) onChange(ms);
         },
-        style: { minHeight: 48, fontSize: 16, padding: '0 12px', borderRadius: 10, border: '1px solid #D9D3C7' },
+        style: { minHeight: 52, fontSize: 16, padding: '0 14px', borderRadius: 14, border: `1px solid ${C.border}`, background: C.surface, color: C.text, colorScheme: 'light', fontFamily: F.body },
       })}
-      {help ? <Text style={styles.help}>{help}</Text> : null}
+      {help ? <Txt variant="caption" color={C.muted}>{help}</Txt> : null}
     </View>
   );
 }
